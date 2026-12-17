@@ -1,0 +1,24 @@
+How the values were extracted (reproducible steps)
+
+1. Open the chart page ("Open your chart" on the GA6 question card). It draws a bar chart on a <canvas>
+   with no charting library. Note the Assignment ID shown on the page.
+2. The page's inline script defines `const {type,points}={...}`. Each point has `label` (D01..D12),
+   `bucket` (rounded bar height, roughly value/5000) and `image` (a base64 PNG showing the exact value
+   in digits). The exact numbers exist only inside these images. They are not in JSON text or network data.
+3. Run this in the DevTools console to show every value image enlarged, with its label:
+
+   const t=[...document.scripts].map(s=>s.textContent).join('\n');
+   const pts=JSON.parse(t.match(/const \{type,points\}=(\{.*?\});\n/s)[1]).points;
+   const d=document.createElement('div'); d.id='ovl';
+   d.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:#fff;padding:10px;display:grid;grid-template-columns:repeat(3,auto);gap:8px';
+   pts.forEach(p=>{const w=document.createElement('div');w.style.cssText='font:20px sans-serif;color:#000;border:1px solid #888';
+     w.textContent=p.label;const im=new Image();im.src=p.image;
+     im.style.cssText='width:384px;height:132px;image-rendering:pixelated;display:block;background:#fff';
+     w.append(im);d.append(w);});
+   document.body.append(d);
+   console.log(pts.map(p=>p.label+':'+p.bucket).join(','));
+
+4. Take a screenshot of the overlay and read the digits for each label. (Clicking each bar or date
+   button shows the same image in the tooltip.)
+5. Check each value against its bucket: Math.round(value/5000) should equal bucket. All 12 match.
+6. Write {"assignment":"<ID>","values":{"D01":...,"D12":...}} to report.json.
